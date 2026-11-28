@@ -6,17 +6,21 @@
 //
 
 
+
 import SwiftUI
 import MapKit
 
 struct CityMapView: View {
     
     let city: City
+    let searchResults: [MKMapItem]
     
     @State private var cameraPosition: MapCameraPosition
     
-    init(city: City) {
+    init(city: City, searchResults: [MKMapItem]) {
         self.city = city
+        self.searchResults = searchResults
+        
         _cameraPosition = State(
             initialValue: .region(city.region)
         )
@@ -31,6 +35,16 @@ struct CityMapView: View {
                     city.name,
                     coordinate: city.coordinate
                 )
+                
+                ForEach(searchResults, id: \.self) { place in
+                    
+                    if let coordinate = place.placemark.location?.coordinate {
+                        Marker(
+                            place.name ?? "Unknown Place",
+                            coordinate: coordinate
+                        )
+                    }
+                }
             }
             .mapControls {
                 MapCompass()
@@ -51,5 +65,8 @@ struct CityMapView: View {
 }
 
 #Preview {
-    CityMapView(city: City.allCities[0])
+    CityMapView(
+        city: City.allCities[0],
+        searchResults: []
+    )
 }

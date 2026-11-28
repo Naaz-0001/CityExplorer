@@ -6,6 +6,7 @@
 //
 
 
+
 import Foundation
 import MapKit
 import Observation
@@ -21,7 +22,10 @@ class CityExplorerViewModel {
             route = nil
             weather = nil
             forecast = []
+            searchText = ""
             errorMessage = nil
+            isLoading = false
+            isSearching = false
         }
     }
     
@@ -32,10 +36,16 @@ class CityExplorerViewModel {
     var weather: CurrentWeather?
     var forecast: [ForecastDay] = []
     
+    var searchText = ""
+    
     var isLoading = false
+    var isSearching = false
     var errorMessage: String?
     
     private let weatherService = WeatherService()
+    private let mapService = MapService()
+    
+    // WEATHER
     
     func loadWeather() async {
         
@@ -56,7 +66,6 @@ class CityExplorerViewModel {
                 longitude: city.longitude
             )
             
-            // Prevent old city data from appearing
             guard !Task.isCancelled, selectedCity == city else {
                 return
             }
@@ -81,30 +90,73 @@ class CityExplorerViewModel {
         }
     }
     
+    // PLACE SEARCH
+    
+    func searchPlaces() async {
+        
+        let query = searchText.trimmingCharacters(
+            in: .whitespacesAndNewlines
+        )
+        
+        guard !query.isEmpty else {
+            errorMessage = "Please enter a place to search."
+            return
+        }
+        
+        let city = selectedCity
+        
+        isSearching = true
+        errorMessage = nil
+        searchResults = []
+        selectedPlace = nil
+        route = nil
+        
+        defer {
+            if selectedCity == city {
+                isSearching = false
+            }
+        }
+        
+        do {
+            let results = try await mapService.searchPlaces(
+                query: query,
+                region: city.region
+            )
+            
+            guard !Task.isCancelled, selectedCity == city else {
+                return
+            }
+            
+            searchResults = results
+            
+            if results.isEmpty {
+                errorMessage = "No places found. Try another search."
+            }
+            
+        } catch {
+            guard !Task.isCancelled, selectedCity == city else {
+                return
+            }
+            
+            errorMessage = "Place search failed. Please try again."
+        }
+    }
+    
+    // WEATHER DESCRIPTION
+    
     func weatherDescription(code: Int) -> String {
         
         switch code {
-        case 0:
-            return "Clear Sky"
-        case 1, 2, 3:
-            return "Partly Cloudy"
-        case 45, 48:
-            return "Foggy"
-        case 51, 53, 55, 56, 57:
-            return "Drizzle"
-        case 61, 63, 65, 66, 67:
-            return "Rain"
-        case 71, 73, 75, 77:
-            return "Snow"
-        case 80, 81, 82:
-            return "Rain Showers"
-        case 85, 86:
-            return "Snow Showers"
-        case 95, 96, 99:
-            return "Thunderstorm"
-        default:
-            return "Unknown"
+        case 0: return "Clear Sky"
+        case 1, 2, 3: return "Partly Cloudy"
+        case 45, 48: return "Foggy"
+        case 51, 53, 55, 56, 57: return "Drizzle"
+        case 61, 63, 65, 66, 67: return "Rain"
+        case 71, 73, 75, 77: return "Snow"
+        case 80, 81, 82: return "Rain Showers"
+        case 85, 86: return "Snow Showers"
+        case 95, 96, 99: return "Thunderstorm"
+        default: return "Unknown"
         }
     }
 }
-

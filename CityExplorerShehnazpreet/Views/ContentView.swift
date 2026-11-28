@@ -5,7 +5,19 @@
 //  Created by Shehnazpreet Singh on 2026-11-28.
 //
 
-
+//HStack{
+//    Text("Select A City")
+//    
+//    Picker("Select City", selection: $viewModel.selectedCity) {
+//        ForEach(City.allCities) { city in
+//            Text(city.name).tag(city)
+//        }
+//    }
+//    .pickerStyle(.menu)
+//}
+//.font(.largeTitle)
+//.bold()
+//.padding()
 
 
 import SwiftUI
@@ -20,19 +32,14 @@ struct ContentView: View {
             ScrollView {
                 VStack(spacing: 20) {
                     
-                    HStack{
-                        Text("Select A City")
-                        
-                        Picker("Select City", selection: $viewModel.selectedCity) {
-                            ForEach(City.allCities) { city in
-                                Text(city.name).tag(city)
-                            }
+                    // CITY SELECTION
+                    
+                    Picker("Select City", selection: $viewModel.selectedCity) {
+                        ForEach(City.allCities) { city in
+                            Text(city.name).tag(city)
                         }
-                        .pickerStyle(.menu)
                     }
-                    .font(.largeTitle)
-                    .bold()
-                    .padding()
+                    .pickerStyle(.menu)
                     
                     VStack(alignment: .leading, spacing: 10) {
                         
@@ -47,6 +54,8 @@ struct ContentView: View {
                     .padding()
                     
                     Divider()
+                    
+                    // CURRENT WEATHER
                     
                     if viewModel.isLoading {
                         ProgressView("Loading Weather...")
@@ -74,27 +83,61 @@ struct ContentView: View {
                             .buttonStyle(.borderedProminent)
                         }
                     }
-                    else if let error = viewModel.errorMessage {
+                    
+                    Divider()
+                    
+                    // PLACE SEARCH
+                    
+                    Text("Search Places")
+                        .font(.title2)
+                        .bold()
+                    
+                    HStack {
                         
-                        Text(error)
-                            .foregroundStyle(.red)
+                        TextField(
+                            "e.g. Restaurants, Parks, Museums",
+                            text: $viewModel.searchText
+                        )
+                        .textFieldStyle(.roundedBorder)
                         
-                        Button("Retry") {
+                        Button("Search") {
                             Task {
-                                await viewModel.loadWeather()
+                                await viewModel.searchPlaces()
                             }
                         }
+                        .buttonStyle(.borderedProminent)
+                        .disabled(viewModel.isSearching)
+                    }
+                    
+                    if viewModel.isSearching {
+                        ProgressView("Searching Places...")
+                    }
+                    
+                    if let error = viewModel.errorMessage {
+                        Text(error)
+                            .foregroundStyle(.red)
+                            .font(.subheadline)
+                    }
+                    
+                    if !viewModel.searchResults.isEmpty {
+                        Text("\(viewModel.searchResults.count) places found")
+                            .font(.headline)
                     }
                     
                     Divider()
+                    
+                    // CITY MAP
                     
                     Text("Explore \(viewModel.selectedCity.name)")
                         .font(.title2)
                         .bold()
                     
-                    CityMapView(city: viewModel.selectedCity)
-                        .frame(height: 350)
-                        .clipShape(RoundedRectangle(cornerRadius: 12))
+                    CityMapView(
+                        city: viewModel.selectedCity,
+                        searchResults: viewModel.searchResults
+                    )
+                    .frame(height: 350)
+                    .clipShape(RoundedRectangle(cornerRadius: 12))
                 }
                 .padding()
             }
@@ -111,7 +154,6 @@ struct ContentView: View {
         }
     }
 }
-
 
 #Preview {
     ContentView()
