@@ -7,6 +7,7 @@
 
 
 
+
 import SwiftUI
 
 struct ContentView: View {
@@ -16,78 +17,87 @@ struct ContentView: View {
     
     var body: some View {
         NavigationStack {
-            VStack(spacing: 20) {
-                
-                
-                HStack{
-                    Text("Select A City")
+            ScrollView {
+                VStack(spacing: 20) {
                     
-                    Picker("Select City", selection: $viewModel.selectedCity) {
-                        ForEach(City.allCities) { city in
-                            Text(city.name).tag(city)
+                    HStack{
+                        Text("Select A City")
+                        
+                        Picker("Select City", selection: $viewModel.selectedCity) {
+                            ForEach(City.allCities) { city in
+                                Text(city.name).tag(city)
+                            }
+                        }
+                        .pickerStyle(.menu)
+                    }
+                    .font(.largeTitle)
+                    .bold()
+                    .padding()
+                    
+                    VStack(alignment: .leading, spacing: 10) {
+                        
+                        Text(viewModel.selectedCity.name)
+                            .font(.title2)
+                            .bold()
+                        
+                        Text("Latitude: \(viewModel.selectedCity.latitude)")
+                        Text("Longitude: \(viewModel.selectedCity.longitude)")
+                    }
+                    .frame(maxWidth: .infinity, alignment: .leading)
+                    .padding()
+                    
+                    Divider()
+                    
+                    if viewModel.isLoading {
+                        ProgressView("Loading Weather...")
+                    }
+                    else if let weather = viewModel.weather {
+                        
+                        VStack(spacing: 12) {
+                            
+                            Text("Current Weather")
+                                .font(.headline)
+                            
+                            Text("\(weather.temperature_2m, specifier: "%.1f")°C")
+                                .font(.largeTitle)
+                                .bold()
+                            
+                            Text(viewModel.weatherDescription(
+                                code: weather.weather_code
+                            ))
+                            
+                            Text("Humidity: \(weather.relative_humidity_2m, specifier: "%.0f")%")
+                            
+                            Button("View Forecast") {
+                                showForecast = true
+                            }
+                            .buttonStyle(.borderedProminent)
                         }
                     }
-                    .pickerStyle(.menu)
-                }
-                .font(.largeTitle)
-                .bold()
-                .padding()
-                
-                VStack(alignment: .leading, spacing: 10) {
+                    else if let error = viewModel.errorMessage {
+                        
+                        Text(error)
+                            .foregroundStyle(.red)
+                        
+                        Button("Retry") {
+                            Task {
+                                await viewModel.loadWeather()
+                            }
+                        }
+                    }
                     
-                    Text(viewModel.selectedCity.name)
+                    Divider()
+                    
+                    Text("Explore \(viewModel.selectedCity.name)")
                         .font(.title2)
                         .bold()
                     
-                    Text("Latitude: \(viewModel.selectedCity.latitude)")
-                    Text("Longitude: \(viewModel.selectedCity.longitude)")
+                    CityMapView(city: viewModel.selectedCity)
+                        .frame(height: 350)
+                        .clipShape(RoundedRectangle(cornerRadius: 12))
                 }
-                .frame(maxWidth: .infinity, alignment: .leading)
                 .padding()
-                
-                Divider()
-                
-                if viewModel.isLoading {
-                    ProgressView("Loading Weather...")
-                }
-                else if let weather = viewModel.weather {
-                    
-                    VStack(spacing: 12) {
-                        
-                        Text("Current Weather")
-                            .font(.headline)
-                        
-                        Text("\(weather.temperature_2m, specifier: "%.1f")°C")
-                            .font(.largeTitle)
-                            .bold()
-                        
-                        Text(viewModel.weatherDescription(
-                            code: weather.weather_code
-                        ))
-                        
-                        Text("Humidity: \(weather.relative_humidity_2m, specifier: "%.0f")%")
-                        
-                        Button("View Forecast") {
-                            showForecast = true
-                        }
-                        .buttonStyle(.borderedProminent)
-                    }
-                }
-                else if let error = viewModel.errorMessage {
-                    
-                    Text(error)
-                        .foregroundStyle(.red)
-                    
-                    Button("Retry") {
-                        Task {
-                            await viewModel.loadWeather()
-                        }
-                    }
-                }
-                
-                Spacer()
             }
-            .padding()
             .navigationTitle("City Explorer")
             .task(id: viewModel.selectedCity) {
                 await viewModel.loadWeather()
