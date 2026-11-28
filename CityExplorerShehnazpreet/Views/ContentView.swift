@@ -6,50 +6,98 @@
 //
 
 
+
 import SwiftUI
 
 struct ContentView: View {
     
     @State private var viewModel = CityExplorerViewModel()
+    @State private var showForecast = false
     
     var body: some View {
         NavigationStack {
             VStack(spacing: 20) {
                 
-                Text("Select a City ")
-                    .font(.largeTitle)
-                    .bold()
                 
-                Picker("Select City", selection: $viewModel.selectedCity) {
-                    ForEach(City.allCities) { city in
-                        Text(city.name)
-                            .tag(city)
-                    }
-                }
-                .pickerStyle(.menu)
-                
-                VStack(alignment: .leading, spacing: 12) {
+                HStack{
+                    Text("Select A City")
                     
-                    Text("Selected City")
-                        .font(.headline)
+                    Picker("Select City", selection: $viewModel.selectedCity) {
+                        ForEach(City.allCities) { city in
+                            Text(city.name).tag(city)
+                        }
+                    }
+                    .pickerStyle(.menu)
+                }
+                .font(.largeTitle)
+                .bold()
+                .padding()
+                
+                VStack(alignment: .leading, spacing: 10) {
                     
                     Text(viewModel.selectedCity.name)
                         .font(.title2)
                         .bold()
                     
                     Text("Latitude: \(viewModel.selectedCity.latitude)")
-                    
                     Text("Longitude: \(viewModel.selectedCity.longitude)")
                 }
                 .frame(maxWidth: .infinity, alignment: .leading)
                 .padding()
-                .background(Color.gray.opacity(0.1))
-                .cornerRadius(12)
+                
+                Divider()
+                
+                if viewModel.isLoading {
+                    ProgressView("Loading Weather...")
+                }
+                else if let weather = viewModel.weather {
+                    
+                    VStack(spacing: 12) {
+                        
+                        Text("Current Weather")
+                            .font(.headline)
+                        
+                        Text("\(weather.temperature_2m, specifier: "%.1f")°C")
+                            .font(.largeTitle)
+                            .bold()
+                        
+                        Text(viewModel.weatherDescription(
+                            code: weather.weather_code
+                        ))
+                        
+                        Text("Humidity: \(weather.relative_humidity_2m, specifier: "%.0f")%")
+                        
+                        Button("View Forecast") {
+                            showForecast = true
+                        }
+                        .buttonStyle(.borderedProminent)
+                    }
+                }
+                else if let error = viewModel.errorMessage {
+                    
+                    Text(error)
+                        .foregroundStyle(.red)
+                    
+                    Button("Retry") {
+                        Task {
+                            await viewModel.loadWeather()
+                        }
+                    }
+                }
                 
                 Spacer()
             }
             .padding()
             .navigationTitle("City Explorer")
+            .task(id: viewModel.selectedCity) {
+                await viewModel.loadWeather()
+            }
+            .sheet(isPresented: $showForecast) {
+                ForecastView(
+                    forecast: viewModel.forecast,
+                    weatherDescription: viewModel.weatherDescription
+                )
+            }
         }
     }
 }
