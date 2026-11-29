@@ -26,6 +26,7 @@ struct ContentView: View {
     
     @State private var viewModel = CityExplorerViewModel()
     @State private var showForecast = false
+    @State private var showDirectionsMessage = false
     
     var body: some View {
         NavigationStack {
@@ -134,10 +135,12 @@ struct ContentView: View {
                     
                     CityMapView(
                         city: viewModel.selectedCity,
-                        searchResults: viewModel.searchResults
+                        searchResults: viewModel.searchResults,
+                        selectedPlace: $viewModel.selectedPlace
                     )
                     .frame(height: 350)
                     .clipShape(RoundedRectangle(cornerRadius: 12))
+                    
                 }
                 .padding()
             }
@@ -150,6 +153,25 @@ struct ContentView: View {
                     forecast: viewModel.forecast,
                     weatherDescription: viewModel.weatherDescription
                 )
+            }
+            .sheet(
+                isPresented: Binding(
+                    get: { viewModel.selectedPlace != nil },
+                    set: { if !$0 {
+                        viewModel.selectedPlace = nil
+                    }}
+                )
+            ) {
+                if let place = viewModel.selectedPlace {
+                    PlaceDetailView(place: place) {
+                        showDirectionsMessage = true
+                    }
+                }
+            }
+            .alert("Directions", isPresented: $showDirectionsMessage) {
+                Button("OK", role: .cancel) { }
+            } message: {
+                Text("Directions functionality will be implemented in the next stage.")
             }
         }
     }
