@@ -100,8 +100,8 @@ class CityExplorerViewModel {
             in: .whitespacesAndNewlines
         )
         
-        guard !query.isEmpty else {
-            errorMessage = "Please enter a place to search."
+        guard query.count >= 3 else {
+            errorMessage = "Please enter at least 3 characters to search."
             return
         }
         

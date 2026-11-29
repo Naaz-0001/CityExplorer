@@ -196,10 +196,18 @@ struct ContentView: View {
                     }
                 }
             }
-            .alert("Directions", isPresented: $showDirectionsMessage) {
-                Button("OK", role: .cancel) { }
+            .alert(
+                "Something went wrong",
+                isPresented: Binding(
+                    get: { viewModel.errorMessage != nil },
+                    set: { if !$0 { viewModel.errorMessage = nil } }
+                )
+            ) {
+                Button("OK", role: .cancel) {
+                    viewModel.errorMessage = nil
+                }
             } message: {
-                Text("Directions functionality will be implemented in the next stage.")
+                Text(viewModel.errorMessage ?? "Please try again.")
             }
         }
     }
