@@ -15,6 +15,7 @@ struct CityMapView: View {
     
     let city: City
     let searchResults: [MKMapItem]
+    let route: MKRoute?
     
     @Binding var selectedPlace: MKMapItem?
     
@@ -23,11 +24,13 @@ struct CityMapView: View {
     init(
         city: City,
         searchResults: [MKMapItem],
-        selectedPlace: Binding<MKMapItem?>
+        selectedPlace: Binding<MKMapItem?>,
+        route: MKRoute?
     ) {
         self.city = city
         self.searchResults = searchResults
         self._selectedPlace = selectedPlace
+        self.route = route
         
         _cameraPosition = State(
             initialValue: .region(city.region)
@@ -46,6 +49,11 @@ struct CityMapView: View {
                     city.name,
                     coordinate: city.coordinate
                 )
+                
+                if let route = route {
+                    MapPolyline(route)
+                        .stroke(.blue, lineWidth: 5)
+                }
                 
                 ForEach(searchResults, id: \.self) { place in
                     
@@ -74,6 +82,11 @@ struct CityMapView: View {
         .onChange(of: city) { oldCity, newCity in
             cameraPosition = .region(newCity.region)
         }
+        .onChange(of: route?.distance) { oldValue, newValue in
+            if let route = route {
+                cameraPosition = .rect(route.polyline.boundingMapRect)
+            }
+        }
     }
 }
 
@@ -89,7 +102,8 @@ struct CityMapPreview: View {
         CityMapView(
             city: City.allCities[0],
             searchResults: [],
-            selectedPlace: $selectedPlace
+            selectedPlace: $selectedPlace,
+            route: nil
         )
     }
 }

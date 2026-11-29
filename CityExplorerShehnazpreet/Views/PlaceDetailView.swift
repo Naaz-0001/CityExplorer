@@ -47,6 +47,7 @@ struct PlaceDetailView: View {
                 
                 Button("Get Directions") {
                     onGetDirections()
+                    dismiss()
                 }
                 .buttonStyle(.borderedProminent)
                 .frame(maxWidth: .infinity)

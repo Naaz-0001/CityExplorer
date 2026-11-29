@@ -21,6 +21,7 @@
 
 
 import SwiftUI
+import MapKit
 
 struct ContentView: View {
     
@@ -136,11 +137,36 @@ struct ContentView: View {
                     CityMapView(
                         city: viewModel.selectedCity,
                         searchResults: viewModel.searchResults,
-                        selectedPlace: $viewModel.selectedPlace
+                        selectedPlace: $viewModel.selectedPlace,
+                        route: viewModel.route
                     )
                     .frame(height: 350)
                     .clipShape(RoundedRectangle(cornerRadius: 12))
                     
+                    if viewModel.isCalculatingRoute {
+                        ProgressView("Calculating route...")
+                            .padding()
+                    }
+
+                    if let route = viewModel.route {
+                        VStack(alignment: .leading, spacing: 8) {
+                            Text("Route Information")
+                                .font(.headline)
+
+                            Text("Distance: \(route.distance / 1000, specifier: "%.2f") km")
+
+                            Text("Estimated Time: \(route.expectedTravelTime / 60, specifier: "%.0f") minutes")
+                        }
+                        .frame(maxWidth: .infinity, alignment: .leading)
+                        .padding()
+                        .background(.gray.opacity(0.1))
+                        .clipShape(RoundedRectangle(cornerRadius: 12))
+                    }
+
+                    if let error = viewModel.errorMessage {
+                        Text(error)
+                            .foregroundStyle(.red)
+                    }
                 }
                 .padding()
             }
@@ -164,7 +190,9 @@ struct ContentView: View {
             ) {
                 if let place = viewModel.selectedPlace {
                     PlaceDetailView(place: place) {
-                        showDirectionsMessage = true
+                        Task {
+                            await viewModel.calculateDirections(to: place)
+                        }
                     }
                 }
             }

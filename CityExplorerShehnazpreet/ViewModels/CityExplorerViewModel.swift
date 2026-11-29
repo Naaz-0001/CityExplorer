@@ -26,6 +26,7 @@ class CityExplorerViewModel {
             errorMessage = nil
             isLoading = false
             isSearching = false
+            route = nil
         }
     }
     
@@ -45,6 +46,7 @@ class CityExplorerViewModel {
     private let weatherService = WeatherService()
     private let mapService = MapService()
     
+    var isCalculatingRoute = false
     // WEATHER
     
     func loadWeather() async {
@@ -157,6 +159,48 @@ class CityExplorerViewModel {
         case 85, 86: return "Snow Showers"
         case 95, 96, 99: return "Thunderstorm"
         default: return "Unknown"
+        }
+    }
+    
+    //Direction
+    func calculateDirections(to place: MKMapItem) async {
+
+        guard let destination = place.placemark.location?.coordinate else {
+            errorMessage = "Destination coordinates are unavailable."
+            return
+        }
+
+        let city = selectedCity
+        let source = city.coordinate
+
+        isCalculatingRoute = true
+        route = nil
+        errorMessage = nil
+
+        defer {
+            isCalculatingRoute = false
+        }
+
+        do {
+            let calculatedRoute = try await mapService.getDirections(
+                from: source,
+                to: destination
+            )
+
+            guard !Task.isCancelled,
+                  selectedCity == city else {
+                return
+            }
+
+            route = calculatedRoute
+
+        } catch {
+            guard !Task.isCancelled,
+                  selectedCity == city else {
+                return
+            }
+
+            errorMessage = "Unable to calculate directions. Please try another destination."
         }
     }
 }
